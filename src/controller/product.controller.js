@@ -61,6 +61,8 @@ async function deleteProduct(req, res) {
 }
 }
 
+//commit
+
 module.exports = {
   getAllProducts,
   createProduct,

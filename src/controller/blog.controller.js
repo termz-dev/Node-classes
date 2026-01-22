@@ -42,6 +42,8 @@ function deleteBlog(req, res) {
     res.status(200).send(`Blog with id ${req.params.id} deleted successfully`);
 }
 
+//commit
+
 
 module.exports = {
     getAllBlogs,

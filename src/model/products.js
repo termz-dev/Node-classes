@@ -24,4 +24,6 @@ const productSchema = new mongoose.Schema({
     }
 })
 
+//commit
+
 module.exports = mongoose.model("products", productSchema)
