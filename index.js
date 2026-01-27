@@ -1,11 +1,13 @@
 const express = require('express');
 const mongoose = require('mongoose');
+const cors = require("cors");
 
 const productRoutes = require('./src/routes/product.route');
 const blogRoutes = require('./src/routes/blog.route');
 
 
 const app = express();
+app.use(cors());
 app.use(express.json());
 
 // app.use('/api/v1/', productRoutes);
