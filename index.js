@@ -1,10 +1,13 @@
+require('dotenv').config()
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require("cors");
 
 const productRoutes = require('./src/routes/product.route');
 const blogRoutes = require('./src/routes/blog.route');
-
+const carRoutes = require('./src/routes/car.route');
+const celebRoutes = require('./src/routes/celeb.route');
+const userRoutes = require('./src/routes/user.route');
 
 const app = express();
 app.use(cors());
@@ -14,6 +17,13 @@ app.use(express.json());
 app.use('/api/v1/products', productRoutes);
 
 app.use('/api/v1/blogs', blogRoutes);
+
+app.use('/api/v1/auth', userRoutes);
+app.use('/api/v1/cars', carRoutes);
+
+app.use('/api/v1/celebs', celebRoutes);
+
+
 
 app.get('/', (req, res) => {
   res.send('Welcome to the Product API');
@@ -35,8 +45,7 @@ const port = 3000;
 
 const start = async() => {
   try {
-    const conn = await mongoose.connect(
-      "mongodb+srv://Termz2:Termz6194@cluster0.ziwtgfi.mongodb.net/jan-learn");
+    const conn = await mongoose.connect(process.env.MONGO_URI);
     console.log("Connected to MongoDB");
 
     app.listen(port, () => {
@@ -51,16 +60,3 @@ const start = async() => {
 start();
 
 
-
-//username xfigures6_db_user
-
-
-//password DLuKUbKjlJiaGbev
-
-// mongodb+srv://<db_username>:<db_password>@cluster0.ziwtgfi.mongodb.net/?appName=Cluster0
-
-// mongodb+srv://xfigures6_db_user:DLuKUbKjlJiaGbev@cluster0.ziwtgfi.mongodb.net/jan-learn
-
-//Termz2
-
-//Termz6194

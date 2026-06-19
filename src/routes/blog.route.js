@@ -6,14 +6,16 @@ const {
     updateBlogs,
     getSingleBlog,
     deleteBlog
-} = require("../controller/blog.controller")
+} = require("../controller/blog.controller");
+const validate = require('../middleware/validate');
+const { createBlogSchema } = require('../schema/blog.schema');
 
 const router = express.Router();
 
 
 router.get("/", getAllBlogs);
 
-router.post("/", createBlogs);
+router.post("/", validate(createBlogSchema), createBlogs);
 
 router.patch("/:id", updateBlogs);
 router.get("/:id", getSingleBlog);

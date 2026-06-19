@@ -1,72 +1,114 @@
 const ProductModel = require("../model/products")
 
-const products = [
-  { id: 1, name: "Product 1", description: "Description 1" },
-  { id: 2, name: "Product 2", description: "Description 2" },
-  { id: 3, name: "Product 3", description: "Description 3" },
-];
-
 async function getAllProducts(req, res) {
-  try {
-    const products = await ProductModel.find();
-    res.json({products})
-  } catch (error) {
-    res.status(500).json({message: "internal sever error"})
-  }
+    try {
+        const products = await Product.find().populate("user", "firstName lastName email");
+        res.status(200).json({ message: "Products retrieved successfully", products });
+        
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ message: "Internal server error", error });
+    }
+}
+
+async function getAllUserProducts(req, res) {
+    try {
+        const userId = req.user.userId;
+        const products = await Product.find({ user: userId }).populate("user", "firstName lastName email");
+        res.status(200).json({ message: "User's products retrieved successfully", products });
+        
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ message: "Internal server error", error });
+    }
 
 }
+
+
 
 async function createProduct(req, res) {
-  try {
-    const newProduct = await ProductModel.create(req.body);
-    res.status(201).json(newProduct)
-  } catch (error) {
-    res.status(500).json({message: "internal sever error"})  
-  }
-}
+    try {
+        const { title, price, description, category, image, rating } = req.body;
+        // req.user is set by verifyToken middleware
+        const userId = req.user.userId;
 
-async function updateProduct(req, res) {
-  try {
-    const product = await ProductModel.findByIdAndUpdate(req.params.id, req.body, {new: true });
-    if(!product) {
-    return res.status(404).json({mesage: "product not found" });
-  } 
-  res.status(200).json({ message: "server Error", error });
-  } catch (error) {
-    res.status(500).json({ message: "Server Error", error})
-  }
+        const newProduct = await Product.create({
+            title,
+            price,
+            description,
+            category,
+            image,
+            rating,
+            user: userId
+        });
+
+        res.status(201).json({ message: "Product created successfully", product: newProduct });
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ message: "Internal server error", error });
+    }
 }
 
 async function getSingleProduct(req, res) {
+    try {
+        const productId = req.params.id;
+        const product = await Product.findById(productId).populate("user", "firstName lastName email");
 
-  try {
-    const product = await ProductModel.findById(req.params.id);
-    if(!product) {
-    return res.status(404).json({mesage: "product not found" });
-  } console.log(product)
-  res.status(200).json(product);
-  } catch (error) {
-    res.status(500).json({message: "Server Error", error});
-  }
+        if (!product) {
+            return res.status(404).json({ message: "Product not found" });
+        }
+
+        res.status(200).json({ message: "Product retrieved successfully", product });
+        
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ message: "Internal server error", error });
+        
+    }
+
+}
+
+async function updateProduct(req, res) {
+    try {
+        const product = await Product.findById(req.params.id);
+        if (!product) return res.status(404).json({ message: "Product not found" });
+
+        // check if the product belongs to the user
+        if (product.user.toString() !== req.user.userId) {
+            return res.status(403).json({ message: "Forbidden: Not your product" });
+        }
+
+        // Update fields as needed
+        Object.assign(product, req.body);
+        await product.save();
+
+        res.status(200).json({ message: "Product updated", product });
+    } catch (error) {
+        res.status(500).json({ message: "Internal server error", error });
+    }
 }
 
 async function deleteProduct(req, res) {
-  try {
-    const product = await ProductModel.findByIdAndDelete(req.params.id);
-    if(!product) {
-    return res.status(404).json({mesage: "product not found" });
-  } return res.status(200).send("product deleted Succesfully");
-} catch (error) {
-  res.status(500).json({message: "Server Error", error });
-}
-}
+    try {
+        const product = await Product.findById(req.params.id);
+        if (!product) return res.status(404).json({ message: "Product not found" });
 
-//commit
+        if (product.user.toString() !== req.user.userId) {
+            return res.status(403).json({ message: "Forbidden: Not your product" });
+        }
+
+        await product.remove();
+        res.status(200).json({ message: "Product deleted" });
+    } catch (error) {
+        res.status(500).json({ message: "Internal server error", error });
+    }
+}
 
 module.exports = {
-  getAllProducts,
-  createProduct,
-  updateProduct,
-  getSingleProduct,
-  deleteProduct
-};
+    getAllProducts,
+    createProduct,
+    getSingleProduct,
+    updateProduct,
+    deleteProduct,
+    getAllUserProducts
+}

@@ -1,54 +1,93 @@
-const blogs = [
-    {   id: 1, title: "First Blog", post: "This is the first blog post", date: "2024-01-01"},
-    {   id: 2, title: "Second Blog", post: "This is the second blog post", date: "2024-02-01"},
-    {   id: 3, title: "Third Blog", post: "This is the third blog post", date: "2024-03-01"},
-];
+const Blog = require("../model/blog");
 
-function getAllBlogs(req, res) {
-    console.log(req.body);
-    res.json(blogs);
-};
+// GET all blogs
+async function getAllBlogs(req, res) {
+  try {
+    let filter = {}
+    const {search} = req.query
 
-function createBlogs(req, res) {
-    console.log(req.body)
-    blogs.push({id: blogs.length + 1, ...req.body});
-    res.status(201).send("Blog created successfully");
+    if(search){
+      filter = {
+        $or: [
+          { title: { $regex: search, $options: "i" } },
+          { slug: { $regex: search, $options: "i" } },
+          { content: { $regex: search, $options: "i" } }
+    ]
+      }
+    }
+    const blogs = await Blog.find(filter);
+    res.status(200).json({ blogs });
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error", error });
+  }
 }
 
-function updateBlogs(req, res) {
-    const blog = blogs.find(b => b.id === parseInt(req.params.id));
-    if(!blog) {
-        return res.status(404).send("Blog not found");
-    }
-    Object.assign(blog, req.body);
-    res.status(200).send(`Blog with id ${req.params.id} updated successfully`);
-};
+// CREATE blog
+async function createBlogs(req, res) {
 
-
-function getSingleBlog(req, res) {
-    const blog = blogs.find(b => b.id === parseInt(req.params.id));
-    if(!blog) {
-        return res.status(404).send("Blog not found");
-    }
-    res.json(blog);
+  console.log(req.body)
+  try {
+    const newBlog = await Blog.create(req.body);
+    res.status(201).json(newBlog);
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error", error });
+  }
 }
 
-function deleteBlog(req, res) {
-    const blogIndex = blogs.findIndex(b => b.id === parseInt(req.params.id));
-    if(blogIndex === -1) {
-        return res.status(404).send("Blog not found");
+// UPDATE blog
+async function updateBlogs(req, res) {
+  try {
+    const blog = await Blog.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    );
+
+    if (!blog) {
+      return res.status(404).json({ message: "Blog not found" });
     }
-    blogs.splice(blogIndex, 1);
-    res.status(200).send(`Blog with id ${req.params.id} deleted successfully`);
+
+    res.status(200).json(blog);
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error });
+  }
 }
 
-//commit
+// GET single blog
+async function getSingleBlog(req, res) {
+  try {
+    const blog = await Blog.findById(req.params.id);
 
+    if (!blog) {
+      return res.status(404).json({ message: "Blog not found" });
+    }
+
+    res.status(200).json(blog);
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error });
+  }
+}
+
+// DELETE blog
+async function deleteBlog(req, res) {
+    const id = req.params.id
+  try {
+    const blog = await Blog.findByIdAndDelete(id);
+
+    if (!blog) {
+      return res.status(404).json({ message: "Blog not found" });
+    }
+
+    res.status(200).json({ message: "Blog deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error });
+  }
+}
 
 module.exports = {
-    getAllBlogs,
-    createBlogs,
-    updateBlogs,
-    getSingleBlog,
-    deleteBlog
-}
+  getAllBlogs,
+  createBlogs,
+  updateBlogs,
+  getSingleBlog,
+  deleteBlog
+};
